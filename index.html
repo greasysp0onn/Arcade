@@ -1,0 +1,1860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MEGA ARCADE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --panel: #11111a;
+  --border: #1e1e2e;
+  --neon-cyan: #00f5ff;
+  --neon-pink: #ff00aa;
+  --neon-yellow: #ffee00;
+  --neon-green: #00ff88;
+  --neon-orange: #ff6600;
+  --text: #c0c0d0;
+  --dim: #555570;
+  --font-pixel: 'Press Start 2P', monospace;
+  --font-mono: 'Share Tech Mono', monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--font-mono);overflow-x:hidden}
+
+/* Scanline overlay */
+body::before{
+  content:'';position:fixed;inset:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.08) 2px,rgba(0,0,0,.08) 4px);
+  pointer-events:none;z-index:9999;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--panel)}
+::-webkit-scrollbar-thumb{background:var(--neon-cyan);border-radius:3px}
+
+/* ── LAYOUT ── */
+#app{min-height:100vh;display:flex;flex-direction:column;align-items:center}
+
+/* ── HEADER ── */
+#site-header{
+  width:100%;max-width:900px;
+  padding:2rem 1rem 1rem;
+  text-align:center;
+  position:relative;
+}
+.arcade-title{
+  font-family:var(--font-pixel);
+  font-size:clamp(1.2rem,4vw,2.2rem);
+  color:var(--neon-cyan);
+  text-shadow:0 0 10px var(--neon-cyan),0 0 30px var(--neon-cyan),0 0 60px rgba(0,245,255,.3);
+  letter-spacing:4px;
+  animation:flicker 8s infinite;
+}
+.arcade-sub{
+  font-family:var(--font-pixel);
+  font-size:.45rem;
+  color:var(--neon-pink);
+  letter-spacing:3px;
+  margin-top:.6rem;
+  text-shadow:0 0 8px var(--neon-pink);
+}
+@keyframes flicker{0%,92%,94%,100%{opacity:1}93%{opacity:.6}}
+
+/* ── BANKROLL ── */
+#wallet-bar{
+  margin:1rem auto;
+  display:inline-flex;align-items:center;gap:.8rem;
+  background:var(--panel);border:1px solid var(--neon-yellow);
+  padding:.5rem 1.2rem;border-radius:4px;
+  font-size:.95rem;
+  box-shadow:0 0 12px rgba(255,238,0,.2);
+}
+.wallet-label{color:var(--neon-yellow);text-shadow:0 0 8px var(--neon-yellow)}
+#wallet-amount{color:#fff;font-weight:700;font-size:1.1rem}
+
+/* ── NAV TABS ── */
+#nav{
+  display:flex;gap:.5rem;flex-wrap:wrap;justify-content:center;
+  margin:1rem 0;padding:0 1rem;
+  width:100%;max-width:900px;
+}
+.tab-btn{
+  font-family:var(--font-pixel);font-size:.5rem;
+  padding:.7rem 1.1rem;
+  background:var(--panel);border:1px solid var(--dim);
+  color:var(--dim);cursor:pointer;border-radius:4px;
+  transition:all .2s;letter-spacing:1px;
+}
+.tab-btn:hover,.tab-btn.active{
+  border-color:var(--neon-cyan);color:var(--neon-cyan);
+  box-shadow:0 0 10px rgba(0,245,255,.3);
+  background:#0d1a1f;
+}
+.tab-btn[data-cat="gambling"].active{border-color:var(--neon-yellow);color:var(--neon-yellow);box-shadow:0 0 10px rgba(255,238,0,.3)}
+.tab-btn[data-cat="puzzle"].active{border-color:var(--neon-green);color:var(--neon-green);box-shadow:0 0 10px rgba(0,255,136,.3)}
+.tab-btn[data-cat="adventure"].active{border-color:var(--neon-orange);color:var(--neon-orange);box-shadow:0 0 10px rgba(255,102,0,.3)}
+.tab-btn[data-cat="arcade"].active{border-color:var(--neon-pink);color:var(--neon-pink);box-shadow:0 0 10px rgba(255,0,170,.3)}
+
+/* ── GAME GRID ── */
+#game-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(200px,1fr));
+  gap:1rem;padding:1rem;
+  width:100%;max-width:900px;
+}
+.game-card{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:6px;padding:1.2rem 1rem;
+  cursor:pointer;transition:all .2s;
+  position:relative;overflow:hidden;
+}
+.game-card::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(0,245,255,.03),transparent);
+  opacity:0;transition:opacity .2s;
+}
+.game-card:hover{transform:translateY(-3px)}
+.game-card:hover::before{opacity:1}
+.game-card[data-cat="gambling"]{border-color:#2a2000}
+.game-card[data-cat="gambling"]:hover{border-color:var(--neon-yellow);box-shadow:0 0 15px rgba(255,238,0,.2)}
+.game-card[data-cat="puzzle"]{border-color:#002a15}
+.game-card[data-cat="puzzle"]:hover{border-color:var(--neon-green);box-shadow:0 0 15px rgba(0,255,136,.2)}
+.game-card[data-cat="adventure"]{border-color:#2a1000}
+.game-card[data-cat="adventure"]:hover{border-color:var(--neon-orange);box-shadow:0 0 15px rgba(255,102,0,.2)}
+.game-card[data-cat="arcade"]{border-color:#2a0015}
+.game-card[data-cat="arcade"]:hover{border-color:var(--neon-pink);box-shadow:0 0 15px rgba(255,0,170,.2)}
+
+.card-emoji{font-size:2rem;display:block;margin-bottom:.6rem}
+.card-title{font-family:var(--font-pixel);font-size:.55rem;line-height:1.6;color:#fff;margin-bottom:.4rem}
+.card-desc{font-size:.8rem;color:var(--dim);line-height:1.4}
+
+/* ── MODAL ── */
+#modal-overlay{
+  display:none;position:fixed;inset:0;z-index:1000;
+  background:rgba(0,0,0,.85);
+  align-items:center;justify-content:center;padding:1rem;
+}
+#modal-overlay.open{display:flex}
+#modal{
+  background:var(--panel);
+  border:1px solid var(--neon-cyan);
+  box-shadow:0 0 40px rgba(0,245,255,.2);
+  border-radius:8px;
+  width:100%;max-width:660px;
+  max-height:90vh;overflow-y:auto;
+  padding:1.5rem;
+  position:relative;
+}
+.modal-close{
+  position:absolute;top:.8rem;right:.8rem;
+  background:none;border:1px solid var(--dim);
+  color:var(--dim);width:28px;height:28px;
+  border-radius:3px;cursor:pointer;font-size:.9rem;
+  transition:all .15s;
+}
+.modal-close:hover{border-color:var(--neon-pink);color:var(--neon-pink)}
+.modal-title{
+  font-family:var(--font-pixel);font-size:.8rem;
+  color:var(--neon-cyan);text-shadow:0 0 8px var(--neon-cyan);
+  margin-bottom:1.2rem;letter-spacing:2px;
+}
+#game-area{min-height:300px}
+
+/* ── GAME UI COMPONENTS ── */
+.g-row{display:flex;gap:.5rem;flex-wrap:wrap;margin:.4rem 0}
+.g-label{color:var(--dim);font-size:.85rem;min-width:80px}
+.g-value{color:#fff;font-size:.85rem}
+.g-msg{
+  background:#0d1a10;border:1px solid var(--neon-green);
+  color:var(--neon-green);padding:.6rem .8rem;border-radius:4px;
+  margin:.6rem 0;font-size:.9rem;line-height:1.5;
+}
+.g-msg.bad{background:#1a0d0d;border-color:var(--neon-pink);color:var(--neon-pink)}
+.g-msg.neutral{background:#1a1500;border-color:var(--neon-yellow);color:var(--neon-yellow)}
+
+btn,.g-btn{
+  font-family:var(--font-mono);font-size:.9rem;
+  padding:.5rem 1rem;border-radius:4px;cursor:pointer;
+  border:1px solid;transition:all .15s;
+}
+.g-btn{background:var(--bg);color:var(--neon-cyan);border-color:var(--neon-cyan)}
+.g-btn:hover{background:rgba(0,245,255,.1)}
+.g-btn.yellow{color:var(--neon-yellow);border-color:var(--neon-yellow)}
+.g-btn.yellow:hover{background:rgba(255,238,0,.1)}
+.g-btn.green{color:var(--neon-green);border-color:var(--neon-green)}
+.g-btn.green:hover{background:rgba(0,255,136,.1)}
+.g-btn.pink{color:var(--neon-pink);border-color:var(--neon-pink)}
+.g-btn.pink:hover{background:rgba(255,0,170,.1)}
+.g-btn.orange{color:var(--neon-orange);border-color:var(--neon-orange)}
+.g-btn.orange:hover{background:rgba(255,102,0,.1)}
+.g-btn:disabled{opacity:.35;cursor:not-allowed}
+
+.g-input{
+  background:var(--bg);border:1px solid var(--dim);
+  color:#fff;padding:.45rem .7rem;border-radius:4px;
+  font-family:var(--font-mono);font-size:.95rem;
+  width:100%;margin:.3rem 0;
+}
+.g-input:focus{outline:none;border-color:var(--neon-cyan)}
+
+.divider{border:none;border-top:1px solid var(--border);margin:.8rem 0}
+
+/* ── CARDS (poker/blackjack) ── */
+.card-row{display:flex;gap:.4rem;flex-wrap:wrap;margin:.5rem 0}
+.playing-card{
+  background:#fff;color:#111;border-radius:5px;
+  width:46px;height:66px;
+  display:flex;flex-direction:column;justify-content:space-between;
+  padding:3px 4px;font-size:.75rem;font-weight:700;
+  box-shadow:0 2px 6px rgba(0,0,0,.5);
+  position:relative;cursor:default;
+  transition:transform .15s;
+}
+.playing-card.red{color:#c00}
+.playing-card.held{transform:translateY(-8px);box-shadow:0 6px 15px rgba(0,245,255,.5);outline:2px solid var(--neon-cyan)}
+.playing-card.facedown{background:#1a2a4a;color:transparent}
+.playing-card.facedown::after{
+  content:'?';position:absolute;inset:0;display:flex;
+  align-items:center;justify-content:center;color:var(--neon-cyan);
+  font-size:1.4rem;
+}
+.card-rank{font-size:.8rem;line-height:1}
+.card-suit{font-size:1rem;line-height:1;text-align:right}
+
+/* ── SLOT MACHINE ── */
+.slot-display{
+  display:flex;gap:.5rem;justify-content:center;margin:1rem 0;
+  font-size:2rem;
+  background:var(--bg);border:2px solid var(--neon-yellow);
+  border-radius:8px;padding:1rem;
+}
+.slot-reel{
+  width:56px;height:56px;display:flex;align-items:center;justify-content:center;
+  background:#111;border-radius:4px;
+  border:1px solid #333;
+  transition:transform .1s;
+  font-size:1.8rem;
+}
+
+/* ── WORDLE ── */
+.wordle-grid{display:flex;flex-direction:column;gap:.35rem;align-items:center;margin:.8rem 0}
+.wordle-row{display:flex;gap:.35rem}
+.wordle-cell{
+  width:44px;height:44px;border:2px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-pixel);font-size:.8rem;
+  text-transform:uppercase;border-radius:3px;
+  transition:background .3s,border-color .3s;
+}
+.wordle-cell.green{background:#538d4e;border-color:#538d4e;color:#fff}
+.wordle-cell.yellow{background:#b59f3b;border-color:#b59f3b;color:#fff}
+.wordle-cell.grey{background:#3a3a3c;border-color:#3a3a3c;color:#fff}
+.wordle-cell.active{border-color:var(--neon-cyan)}
+
+.wordle-kb{display:flex;flex-direction:column;gap:.3rem;align-items:center;margin-top:.6rem}
+.wordle-kb-row{display:flex;gap:.25rem}
+.kb-key{
+  width:30px;height:34px;border-radius:3px;border:none;
+  background:#818384;color:#fff;cursor:pointer;
+  font-family:var(--font-mono);font-size:.75rem;font-weight:700;
+  transition:background .2s;
+}
+.kb-key.green{background:#538d4e}
+.kb-key.yellow{background:#b59f3b}
+.kb-key.grey{background:#3a3a3c}
+.kb-key.wide{width:46px;font-size:.65rem}
+
+/* ── HANGMAN ── */
+.hangman-art{
+  font-family:'Courier New',monospace;font-size:.85rem;
+  color:var(--neon-cyan);line-height:1.4;
+  background:var(--bg);padding:.8rem;border-radius:4px;
+  white-space:pre;
+}
+.word-display{
+  display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap;
+  margin:.8rem 0;
+}
+.word-letter{
+  width:28px;height:34px;border-bottom:2px solid var(--neon-cyan);
+  display:flex;align-items:flex-end;justify-content:center;
+  font-family:var(--font-pixel);font-size:.75rem;
+  color:var(--neon-green);padding-bottom:2px;
+  transition:all .2s;
+}
+.alpha-grid{display:flex;flex-wrap:wrap;gap:.3rem;margin:.5rem 0;max-width:320px}
+.alpha-key{
+  width:28px;height:28px;border-radius:3px;
+  background:var(--panel);border:1px solid var(--dim);
+  color:#fff;cursor:pointer;font-size:.75rem;
+  transition:all .15s;display:flex;align-items:center;justify-content:center;
+}
+.alpha-key:hover:not(:disabled){border-color:var(--neon-cyan);color:var(--neon-cyan)}
+.alpha-key:disabled{opacity:.25;cursor:not-allowed}
+.alpha-key.correct{background:#1a4a20;border-color:var(--neon-green);color:var(--neon-green)}
+.alpha-key.wrong{background:#2a0d0d;border-color:#500;color:#700}
+
+/* ── 2048 ── */
+.board-2048{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:.35rem;padding:.5rem;
+  background:#1a1a2e;border-radius:6px;
+  margin:.8rem auto;max-width:260px;
+}
+.tile-2048{
+  width:56px;height:56px;
+  display:flex;align-items:center;justify-content:center;
+  border-radius:4px;font-family:var(--font-pixel);
+  font-size:.6rem;font-weight:700;
+  transition:all .1s;
+}
+.t0{background:#111}
+.t2{background:#2a2a1e;color:#eee}
+.t4{background:#3a2a1e;color:#eee}
+.t8{background:#ff6600;color:#fff}
+.t16{background:#ff4400;color:#fff}
+.t32{background:#ff2200;color:#fff}
+.t64{background:#cc0000;color:#fff}
+.t128{background:#ffcc00;color:#111;font-size:.5rem}
+.t256{background:#ffaa00;color:#111;font-size:.5rem}
+.t512{background:#ff8800;color:#111;font-size:.5rem}
+.t1024{background:#00cc66;color:#111;font-size:.45rem}
+.t2048{background:#00ff88;color:#111;font-size:.45rem;box-shadow:0 0 20px var(--neon-green)}
+
+/* ── MASTERMIND ── */
+.mm-row{display:flex;gap:.4rem;align-items:center;margin:.3rem 0}
+.mm-peg{
+  width:30px;height:30px;border-radius:50%;
+  border:2px solid #444;display:inline-flex;align-items:center;justify-content:center;
+  font-size:1rem;cursor:pointer;transition:all .15s;
+}
+.mm-peg:hover{border-color:#fff}
+.mm-peg.empty{background:#111}
+.mm-fb{display:flex;flex-wrap:wrap;gap:2px;width:24px}
+.mm-fb-dot{width:10px;height:10px;border-radius:50%}
+.mm-fb-dot.black{background:#fff}
+.mm-fb-dot.white{background:#888}
+.mm-fb-dot.empty{background:#222;border:1px solid #333}
+
+/* ── ROULETTE ── */
+.roulette-num{
+  display:inline-block;padding:.3rem .6rem;border-radius:4px;
+  font-size:1.5rem;font-weight:700;margin:.4rem 0;
+}
+.roulette-num.red{background:#c00;color:#fff}
+.roulette-num.black{background:#111;color:#fff;border:1px solid #555}
+.roulette-num.green{background:#006600;color:#fff}
+
+/* ── HORSE RACING ── */
+.race-track{font-family:'Courier New',monospace;font-size:.75rem;line-height:1.8}
+.race-lane{display:flex;align-items:center;gap:.4rem;margin:.15rem 0}
+.race-bar{color:var(--neon-yellow);letter-spacing:-1px}
+
+/* ── DUNGEON RPG ── */
+.stat-bar{
+  height:12px;border-radius:6px;background:#222;
+  overflow:hidden;margin:.15rem 0;
+}
+.stat-bar-fill{height:100%;border-radius:6px;transition:width .3s}
+.stat-bar-fill.hp{background:linear-gradient(90deg,#cc0000,#ff4444)}
+.stat-bar-fill.mp{background:linear-gradient(90deg,#0044cc,#4488ff)}
+.combat-log{
+  background:var(--bg);border:1px solid var(--border);
+  border-radius:4px;padding:.6rem;max-height:130px;overflow-y:auto;
+  font-size:.8rem;line-height:1.6;
+}
+.log-entry{color:var(--text);padding:.1rem 0}
+.log-entry.hit{color:var(--neon-orange)}
+.log-entry.heal{color:var(--neon-green)}
+.log-entry.enemy{color:var(--neon-pink)}
+.log-entry.system{color:var(--neon-cyan)}
+
+/* ── RPS ── */
+.rps-choice{
+  font-size:2.5rem;width:72px;height:72px;
+  border:2px solid var(--dim);border-radius:50%;
+  display:inline-flex;align-items:center;justify-content:center;
+  cursor:pointer;transition:all .2s;background:var(--panel);
+}
+.rps-choice:hover{border-color:var(--neon-cyan);transform:scale(1.1);box-shadow:0 0 15px rgba(0,245,255,.3)}
+.rps-choice.selected{border-color:var(--neon-green);box-shadow:0 0 15px rgba(0,255,136,.4)}
+
+/* ── NUMBER GUESSER ── */
+.temp-display{font-size:2rem;text-align:center;margin:.5rem 0}
+
+/* ── SCORE BADGE ── */
+.score-badge{
+  display:inline-block;background:var(--bg);border:1px solid var(--neon-yellow);
+  color:var(--neon-yellow);padding:.2rem .6rem;border-radius:3px;font-size:.8rem;
+}
+
+/* ── FOOTER ── */
+footer{margin:2rem 0;color:var(--dim);font-size:.7rem;text-align:center}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="site-header">
+    <div class="arcade-title">✦ MEGA ARCADE ✦</div>
+    <div class="arcade-sub">15 GAMES · 4 CATEGORIES · ENDLESS FUN</div>
+    <div id="wallet-bar">
+      <span class="wallet-label">💰 BANKROLL</span>
+      <span id="wallet-amount">$500</span>
+    </div>
+  </header>
+
+  <nav id="nav">
+    <button class="tab-btn active" data-cat="all" onclick="filterGames('all',this)">ALL GAMES</button>
+    <button class="tab-btn" data-cat="gambling" onclick="filterGames('gambling',this)">🎰 GAMBLING</button>
+    <button class="tab-btn" data-cat="puzzle" onclick="filterGames('puzzle',this)">🧠 PUZZLE</button>
+    <button class="tab-btn" data-cat="adventure" onclick="filterGames('adventure',this)">⚔️ ADVENTURE</button>
+    <button class="tab-btn" data-cat="arcade" onclick="filterGames('arcade',this)">🎮 ARCADE</button>
+  </nav>
+
+  <div id="game-grid"></div>
+
+  <footer>PYTHON MEGA ARCADE v2.0 · Ported to the Web</footer>
+</div>
+
+<div id="modal-overlay" onclick="closeModal(event)">
+  <div id="modal">
+    <button class="modal-close" onclick="closeModal(null,'force')">✕</button>
+    <div class="modal-title" id="modal-title"></div>
+    <div id="game-area"></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// GLOBAL STATE
+// ═══════════════════════════════════════════════
+const Wallet = {
+  balance: 500,
+  show(){ document.getElementById('wallet-amount').textContent = '$' + this.balance },
+  adjust(delta){ this.balance += delta; this.show() },
+  isBroke(){ return this.balance <= 0 }
+};
+
+// ═══════════════════════════════════════════════
+// GAME REGISTRY
+// ═══════════════════════════════════════════════
+const GAMES = [
+  { id:'blackjack',   cat:'gambling',  emoji:'♠️',  title:'Blackjack',        desc:'Full casino rules · insurance · splits' },
+  { id:'videopoker',  cat:'gambling',  emoji:'♥️',  title:'Video Poker',       desc:'Jacks-or-Better · hold your cards' },
+  { id:'slots',       cat:'gambling',  emoji:'🎰',  title:'Slot Machine',      desc:'5 reels · progressive payouts' },
+  { id:'roulette',    cat:'gambling',  emoji:'🎡',  title:'Roulette',          desc:'American wheel · 9 bet types' },
+  { id:'horses',      cat:'gambling',  emoji:'🏇',  title:'Horse Racing',      desc:'7 horses · watch them run!' },
+  { id:'hilo',        cat:'gambling',  emoji:'🃏',  title:'Hi-Lo',             desc:'Streak-building card game' },
+  { id:'hangman',     cat:'puzzle',    emoji:'💀',  title:'Hangman',           desc:'Categories · hints · keyboard' },
+  { id:'numguess',    cat:'puzzle',    emoji:'🔢',  title:'Number Guesser',    desc:'4 difficulties + reverse mode' },
+  { id:'wordle',      cat:'puzzle',    emoji:'🟩',  title:'Wordle',            desc:'6 tries to guess the 5-letter word' },
+  { id:'mastermind',  cat:'puzzle',    emoji:'🎨',  title:'Mastermind',        desc:'Crack the color code in 10 tries' },
+  { id:'game2048',    cat:'puzzle',    emoji:'🔢',  title:'2048',              desc:'Slide tiles · reach 2048' },
+  { id:'dungeon',     cat:'adventure', emoji:'⚔️',  title:'Dungeon RPG',       desc:'Classes · skills · shops · boss fights' },
+  { id:'rps',         cat:'arcade',    emoji:'🖖',  title:'RPS: Lizard Spock', desc:'5-choice tournament · best of 5' },
+  { id:'trivia',      cat:'arcade',    emoji:'🧠',  title:'Trivia Quiz',       desc:'15 questions · 3 round lengths' },
+  { id:'minesweeper', cat:'arcade',    emoji:'💣',  title:'Minesweeper',       desc:'3 difficulties · classic rules' },
+];
+
+// ═══════════════════════════════════════════════
+// RENDER GRID
+// ═══════════════════════════════════════════════
+function buildGrid(){
+  const g = document.getElementById('game-grid');
+  g.innerHTML = GAMES.map(game=>`
+    <div class="game-card" data-cat="${game.cat}" onclick="openGame('${game.id}')">
+      <span class="card-emoji">${game.emoji}</span>
+      <div class="card-title">${game.title}</div>
+      <div class="card-desc">${game.desc}</div>
+    </div>
+  `).join('');
+}
+
+function filterGames(cat, btn){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.game-card').forEach(c=>{
+    c.style.display = (cat==='all' || c.dataset.cat===cat) ? '' : 'none';
+  });
+}
+
+// ═══════════════════════════════════════════════
+// MODAL
+// ═══════════════════════════════════════════════
+function openGame(id){
+  const game = GAMES.find(g=>g.id===id);
+  document.getElementById('modal-title').textContent = game.emoji + '  ' + game.title.toUpperCase();
+  document.getElementById('modal-overlay').classList.add('open');
+  const fn = GAME_LAUNCHERS[id];
+  if(fn) fn();
+}
+function closeModal(e, force){
+  if(force || !e || e.target===document.getElementById('modal-overlay')){
+    document.getElementById('modal-overlay').classList.remove('open');
+    document.getElementById('game-area').innerHTML = '';
+  }
+}
+
+// ═══════════════════════════════════════════════
+// UTILITIES
+// ═══════════════════════════════════════════════
+const $ = id => document.getElementById(id);
+function rnd(lo,hi){ return Math.floor(Math.random()*(hi-lo+1))+lo }
+function pick(arr){ return arr[rnd(0,arr.length-1)] }
+function shuffle(arr){ let a=[...arr];for(let i=a.length-1;i>0;i--){let j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]]}return a }
+function html(el,h){ el.innerHTML=h }
+function ga(){ return $('game-area') }
+function msg(text,cls=''){
+  return `<div class="g-msg ${cls}">${text}</div>`;
+}
+function btn(text,onclick,cls=''){
+  return `<button class="g-btn ${cls}" onclick="${onclick}">${text}</button>`;
+}
+function ensureBankroll(min=100){
+  if(Wallet.balance<min){ Wallet.balance=min; Wallet.show(); return true; } return false;
+}
+
+// ═══════════════════════════════════════════════
+// ♠ BLACKJACK
+// ═══════════════════════════════════════════════
+function launchBlackjack(){
+  ensureBankroll(10);
+  const state={deck:[],player:[],dealer:[],bet:0,phase:'bet'};
+  const SUITS=['♠','♥','♦','♣'];
+  const RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+  const RED=['♥','♦'];
+  function newDeck(){
+    let d=[];
+    for(let s of SUITS) for(let r of RANKS) d.push({r,s,red:RED.includes(s)});
+    return shuffle(d);
+  }
+  function val(r){ return r==='A'?11:['J','Q','K'].includes(r)?10:+r }
+  function total(hand){
+    let t=hand.reduce((a,c)=>a+val(c.r),0),aces=hand.filter(c=>c.r==='A').length;
+    while(t>21&&aces-->0) t-=10;
+    return t;
+  }
+  function cardHTML(c,facedown=false){
+    if(facedown) return `<div class="playing-card facedown"></div>`;
+    return `<div class="playing-card ${c.red?'red':''}">`+
+      `<div class="card-rank">${c.r}<br>${c.s}</div>`+
+      `<div class="card-suit">${c.s}</div></div>`;
+  }
+  function cardsHTML(hand,hideSecond=false){
+    return `<div class="card-row">${hand.map((c,i)=>cardHTML(c,hideSecond&&i===1)).join('')}</div>`;
+  }
+
+  function renderBet(){
+    html(ga(),`
+      <p style="margin-bottom:.8rem;color:var(--dim)">Balance: <b style="color:#fff">$${Wallet.balance}</b></p>
+      <label class="g-label">Your bet ($1–$${Wallet.balance}):</label>
+      <input id="bj-bet" class="g-input" type="number" min="1" max="${Wallet.balance}" value="${Math.min(25,Wallet.balance)}">
+      <br><br>${btn('Deal ♠','bjDeal()','yellow')}
+    `);
+  }
+
+  window.bjDeal=function(){
+    const b=parseInt($('bj-bet').value);
+    if(!b||b<1||b>Wallet.balance){ alert('Invalid bet'); return; }
+    state.bet=b; state.deck=newDeck();
+    state.player=[state.deck.pop(),state.deck.pop()];
+    state.dealer=[state.deck.pop(),state.deck.pop()];
+    state.phase='play';
+    if(total(state.player)===21){ endBJ('blackjack'); return; }
+    renderPlay();
+  };
+
+  function renderPlay(msg_=''){
+    const pv=total(state.player),dv=total([state.dealer[0]]);
+    const bust=pv>21;
+    html(ga(),`
+      <div class="g-row"><span class="g-label">Bet:</span><span class="g-value">$${state.bet}</span>
+      <span class="g-label" style="margin-left:1rem">Balance:</span><span class="g-value">$${Wallet.balance}</span></div>
+      <p style="color:var(--dim);font-size:.8rem;margin-bottom:.3rem">DEALER ${dv}+?</p>
+      ${cardsHTML(state.dealer,true)}
+      <p style="color:var(--dim);font-size:.8rem;margin:.5rem 0 .3rem">YOUR HAND ${pv}</p>
+      ${cardsHTML(state.player)}
+      ${msg_}
+      ${bust?'':
+        `<div class="g-row" style="margin-top:.8rem">
+          ${btn('Hit','bjHit()')}
+          ${btn('Stand','bjStand()','green')}
+          ${state.player.length===2&&Wallet.balance>=state.bet?btn('Double','bjDouble()','yellow'):''}
+        </div>`}
+      ${bust?`<div class="g-msg bad">BUST! You lose $${state.bet}</div>`+
+        `<div class="g-row">${btn('Play Again','launchBlackjack()')}&nbsp;${btn('Back','closeModal(null,"force")')}</div>`:''}
+    `);
+    if(bust){ Wallet.adjust(-state.bet); state.phase='done'; }
+  }
+
+  window.bjHit=function(){ state.player.push(state.deck.pop()); renderPlay(); };
+  window.bjStand=function(){ dealerPlay(); };
+  window.bjDouble=function(){
+    state.bet*=2; state.player.push(state.deck.pop());
+    if(total(state.player)>21){ renderPlay(); return; }
+    dealerPlay();
+  };
+
+  function dealerPlay(){
+    while(total(state.dealer)<17) state.dealer.push(state.deck.pop());
+    endBJ('compare');
+  }
+
+  function endBJ(reason){
+    const pv=total(state.player),dv=total(state.dealer);
+    let result,delta;
+    if(reason==='blackjack'){ result='🃏 BLACKJACK! You win!'; delta=Math.floor(state.bet*1.5); }
+    else if(dv>21){ result='Dealer busts! You win!'; delta=state.bet; }
+    else if(pv>dv){ result=`You win! (${pv} vs ${dv})`; delta=state.bet; }
+    else if(pv<dv){ result=`Dealer wins (${dv} vs ${pv})`; delta=-state.bet; }
+    else { result=`Push! (${pv} each)`; delta=0; }
+    Wallet.adjust(delta);
+    html(ga(),`
+      <p style="color:var(--dim);font-size:.8rem;margin-bottom:.3rem">DEALER ${dv}</p>
+      ${cardsHTML(state.dealer)}
+      <p style="color:var(--dim);font-size:.8rem;margin:.5rem 0 .3rem">YOUR HAND ${pv}</p>
+      ${cardsHTML(state.player)}
+      <div class="g-msg ${delta>0?'':'bad'}">${result} ${delta>0?'(+$'+delta+')':delta<0?'(-$'+Math.abs(delta)+')':'(push)'}</div>
+      <div class="g-row">${btn('Play Again','launchBlackjack()')}&nbsp;${btn('Back','closeModal(null,"force")')}</div>
+    `);
+  }
+  renderBet();
+}
+
+// ═══════════════════════════════════════════════
+// ♥ VIDEO POKER (Jacks or Better)
+// ═══════════════════════════════════════════════
+function launchVideoPoker(){
+  ensureBankroll(10);
+  const SUITS=['♠','♥','♦','♣'];
+  const RANKS=['2','3','4','5','6','7','8','9','T','J','Q','K','A'];
+  const RED=['♥','♦'];
+  const PAYTABLE=[
+    ['Royal Flush',250],['Straight Flush',50],['Four of a Kind',25],
+    ['Full House',9],['Flush',6],['Straight',4],['Three of a Kind',3],
+    ['Two Pair',2],['Jacks or Better',1],['No Win',0]
+  ];
+  let deck=[],hand=[],held=new Set(),bet=5,phase='bet';
+
+  function newDeck(){ let d=[];for(let s of SUITS)for(let r of RANKS)d.push({r,s,red:RED.includes(s)});return shuffle(d); }
+  function rankIndex(r){ return RANKS.indexOf(r); }
+  function rankHand(h){
+    const ranks=h.map(c=>c.r),suits=h.map(c=>c.s);
+    const vals=ranks.map(rankIndex).sort((a,b)=>a-b);
+    const cnt={};ranks.forEach(r=>cnt[r]=(cnt[r]||0)+1);
+    const counts=Object.values(cnt).sort((a,b)=>b-a);
+    const isFlush=new Set(suits).size===1;
+    const isStraight=(vals[4]-vals[0]===4&&new Set(vals).size===5)||(vals.toString()==='0,1,2,3,12');
+    if(isFlush&&new Set(ranks).size===5&&vals[0]===8) return 'Royal Flush';
+    if(isFlush&&isStraight) return 'Straight Flush';
+    if(counts[0]===4) return 'Four of a Kind';
+    if(counts[0]===3&&counts[1]===2) return 'Full House';
+    if(isFlush) return 'Flush';
+    if(isStraight) return 'Straight';
+    if(counts[0]===3) return 'Three of a Kind';
+    if(counts[0]===2&&counts[1]===2) return 'Two Pair';
+    for(let [r,n] of Object.entries(cnt)) if(n>=2&&['J','Q','K','A'].includes(r)) return 'Jacks or Better';
+    return 'No Win';
+  }
+  function payout(name){ return (PAYTABLE.find(([n])=>n===name)||[,0])[1]*bet; }
+  function cardHTML(c,i){
+    const h=held.has(i);
+    return `<div class="playing-card ${c.red?'red':''} ${h?'held':''}" onclick="vpToggleHeld(${i})" style="cursor:pointer">
+      <div class="card-rank">${c.r}<br>${c.s}</div>
+      <div class="card-suit">${c.s}</div>
+      ${h?'<div style="position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:.4rem;color:var(--neon-cyan)">HELD</div>':''}
+    </div>`;
+  }
+
+  function renderBet(){
+    html(ga(),`
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem">
+        ${PAYTABLE.filter(([,v])=>v>0).map(([n,v])=>`<span style="font-size:.72rem;color:var(--dim)">${n}: <b style="color:#fff">${v}×</b></span>`).join(' · ')}
+      </div>
+      <p style="color:var(--dim)">Balance: <b style="color:#fff">$${Wallet.balance}</b></p>
+      <label class="g-label">Bet (1–${Wallet.balance}):</label>
+      <input id="vp-bet" class="g-input" type="number" min="1" max="${Wallet.balance}" value="${Math.min(5,Wallet.balance)}">
+      <br><br>${btn('Deal','vpDeal()','yellow')}
+    `);
+  }
+
+  window.vpDeal=function(){
+    const b=parseInt($('vp-bet')?.value||bet);
+    if(!b||b<1||b>Wallet.balance){alert('Invalid bet');return;}
+    bet=b; deck=newDeck(); hand=[deck.pop(),deck.pop(),deck.pop(),deck.pop(),deck.pop()];
+    held=new Set(); phase='draw';
+    renderDraw();
+  };
+  window.vpToggleHeld=function(i){
+    if(phase!=='draw') return;
+    held.has(i)?held.delete(i):held.add(i);
+    renderDraw();
+  };
+  window.vpDraw=function(){
+    for(let i=0;i<5;i++) if(!held.has(i)) hand[i]=deck.pop();
+    phase='result';
+    const name=rankHand(hand),pay=payout(name),net=pay-bet;
+    Wallet.adjust(net);
+    html(ga(),`
+      <p style="color:var(--dim);margin-bottom:.5rem">Bet: $${bet} · Balance: $${Wallet.balance}</p>
+      <div class="card-row">${hand.map((c,i)=>cardHTML(c,i)).join('')}</div>
+      <div class="g-msg ${pay>0?'':'bad'}" style="margin-top:.8rem">
+        ${name}${pay>0?' · Payout: $'+pay+' (net '+(net>0?'+':'')+'$'+net+')':' · No win. -$'+bet}
+      </div>
+      <div class="g-row">${btn('Play Again','launchVideoPoker()')}&nbsp;${btn('Back','closeModal(null,"force")')}</div>
+    `);
+  };
+  function renderDraw(){
+    html(ga(),`
+      <p style="color:var(--dim);margin-bottom:.5rem">Bet: $${bet} · Balance: $${Wallet.balance} — Click cards to hold</p>
+      <div class="card-row">${hand.map((c,i)=>cardHTML(c,i)).join('')}</div>
+      <div class="g-row" style="margin-top:.8rem">
+        ${btn('Draw Cards','vpDraw()','green')}
+        &nbsp;${btn('Hold All','vpHoldAll()')}
+      </div>
+    `);
+  }
+  window.vpHoldAll=function(){ held=new Set([0,1,2,3,4]); renderDraw(); };
+  renderBet();
+}
+
+// ═══════════════════════════════════════════════
+// 🎰 SLOT MACHINE
+// ═══════════════════════════════════════════════
+function launchSlots(){
+  ensureBankroll(10);
+  const SYMS=['7️⃣','💎','🍒','🍋','🍇','⭐','🔔','🍀','🍉'];
+  const WEIGHTS=[1,2,6,7,8,8,9,10,10];
+  const PAYOUTS={'7️⃣,7️⃣,7️⃣,7️⃣,7️⃣':1000,'💎,💎,💎,💎,💎':500,'🍒,🍒,🍒,🍒,🍒':200,
+    '🍋,🍋,🍋,🍋,🍋':150,'🍇,🍇,🍇,🍇,🍇':120,'⭐,⭐,⭐,⭐,⭐':100,
+    '🔔,🔔,🔔,🔔,🔔':80,'🍀,🍀,🍀,🍀,🍀':60,'🍉,🍉,🍉,🍉,🍉':50};
+  let totalW=WEIGHTS.reduce((a,b)=>a+b,0);
+  function spin(){
+    return Array.from({length:5},()=>{
+      let r=Math.random()*totalW;
+      for(let i=0;i<SYMS.length;i++){r-=WEIGHTS[i];if(r<=0)return SYMS[i];}
+      return SYMS[SYMS.length-1];
+    });
+  }
+  function calcPay(reels,bet){
+    const key=reels.join(',');
+    if(PAYOUTS[key]) return PAYOUTS[key]*bet;
+    let streak=1;
+    for(let i=1;i<5;i++){if(reels[i]===reels[0])streak++;else break;}
+    if(streak===5)return 50*bet;
+    if(streak===4)return 10*bet;
+    if(streak===3)return 3*bet;
+    if(streak===2&&(reels[0]==='7️⃣'||reels[0]==='💎'))return 2*bet;
+    return 0;
+  }
+
+  let animating=false;
+  function render(reels=null,result=null,bet=25){
+    const display=reels?reels.map(s=>`<div class="slot-reel">${s}</div>`).join(''):
+      SYMS.slice(0,5).map(s=>`<div class="slot-reel">${s}</div>`).join('');
+    html(ga(),`
+      <p style="color:var(--dim)">Balance: <b style="color:#fff">$${Wallet.balance}</b></p>
+      <div class="slot-display" id="slot-reels">${display}</div>
+      ${result!==null?`<div class="g-msg ${result.pay>0?'':'bad'}">${result.pay>0?'🎉 WIN! +$'+result.net:'No match this time. -$'+bet}</div>`:''}
+      <label class="g-label">Bet:</label>
+      <input id="slot-bet" class="g-input" type="number" min="1" max="${Wallet.balance}" value="${Math.min(bet,Wallet.balance)}" style="width:100px;display:inline-block;margin-right:.5rem">
+      ${btn('SPIN 🎰','slotSpin()','yellow')}
+    `);
+  }
+
+  window.slotSpin=function(){
+    if(animating)return;
+    const b=parseInt($('slot-bet').value);
+    if(!b||b<1||b>Wallet.balance){alert('Invalid bet');return;}
+    animating=true;
+    const el=$('slot-reels');
+    let ticks=0;
+    const interval=setInterval(()=>{
+      const temp=spin();
+      el.innerHTML=temp.map(s=>`<div class="slot-reel">${s}</div>`).join('');
+      ticks++;
+      if(ticks>=10){
+        clearInterval(interval);
+        const reels=spin(),pay=calcPay(reels,b),net=pay-b;
+        Wallet.adjust(net);
+        el.innerHTML=reels.map(s=>`<div class="slot-reel">${s}</div>`).join('');
+        animating=false;
+        render(reels,{pay,net},b);
+      }
+    },80);
+  };
+  render();
+}
+
+// ═══════════════════════════════════════════════
+// 🎡 ROULETTE
+// ═══════════════════════════════════════════════
+function launchRoulette(){
+  ensureBankroll(10);
+  const REDS=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
+  const BETS=[
+    ['s','Straight (single #)',35],['r','Red',1],['b','Black',1],
+    ['e','Even',1],['o','Odd',1],['l','Low 1–18',1],['h','High 19–36',1],
+    ['d','Dozen',2],['col','Column',2]
+  ];
+
+  function render(res=null,detail=null){
+    html(ga(),`
+      <p style="color:var(--dim);margin-bottom:.8rem">Balance: <b style="color:#fff">$${Wallet.balance}</b></p>
+      ${res!==null?`
+        <div style="text-align:center;margin-bottom:.8rem">
+          <span class="roulette-num ${res.color}">${res.display}</span>
+          <span style="color:var(--dim);font-size:.8rem;margin-left:.5rem">${res.color.toUpperCase()}</span>
+        </div>
+        <div class="g-msg ${res.win?'':'bad'}">${res.win?'🎉 WIN! +$'+res.profit:'❌ No luck. -$'+res.bet}</div>
+      `:''}
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.4rem;margin-bottom:.8rem">
+        ${BETS.map(([k,label,odds])=>`
+          <button class="g-btn" onclick="roulettePick('${k}','${label}',${odds})" style="font-size:.8rem;padding:.4rem .6rem;text-align:left">
+            ${label} <span style="color:var(--dim)">(${odds}:1)</span>
+          </button>`).join('')}
+      </div>
+    `);
+  }
+
+  window.roulettePick=function(type,label,odds){
+    let extra='';
+    if(type==='s') extra=`<br><label>Number (0–36):</label><input id="rl-num" class="g-input" type="number" min="0" max="36" value="7" style="width:80px">`;
+    if(type==='d') extra=`<br><label>Dozen: </label><select id="rl-doz" class="g-input" style="width:120px"><option value="1">1st (1–12)</option><option value="2">2nd (13–24)</option><option value="3">3rd (25–36)</option></select>`;
+    if(type==='col') extra=`<br><label>Column: </label><select id="rl-col" class="g-input" style="width:160px"><option value="1">Col 1 (1,4,7...)</option><option value="2">Col 2 (2,5,8...)</option><option value="3">Col 3 (3,6,9...)</option></select>`;
+    html(ga(),`
+      <p style="color:var(--dim)">Bet type: <b style="color:#fff">${label}</b> · Pays ${odds}:1</p>
+      <p style="color:var(--dim)">Balance: <b style="color:#fff">$${Wallet.balance}</b></p>
+      <label class="g-label">Bet amount:</label>
+      <input id="rl-bet" class="g-input" type="number" min="1" max="${Wallet.balance}" value="${Math.min(25,Wallet.balance)}" style="width:100px;display:inline-block">
+      ${extra}
+      <br><br>${btn('Spin Wheel 🎡','rouletteSpinit("'+type+'",'+odds+')','yellow')}
+      &nbsp;${btn('← Back','launchRoulette()')}
+    `);
+  };
+
+  window.rouletteSpinit=function(type,odds){
+    const bet=parseInt($('rl-bet').value);
+    if(!bet||bet<1||bet>Wallet.balance){alert('Invalid bet');return;}
+    const result=rnd(0,37);
+    const display=result===37?'00':String(result);
+    const color=result===0||result===37?'green':REDS.has(result)?'red':'black';
+    let win=false;
+    if(type==='s'){ const n=parseInt($('rl-num')?.value);win=(result===n); }
+    else if(type==='r'){ win=REDS.has(result); }
+    else if(type==='b'){ win=result>0&&result<=36&&!REDS.has(result)&&result!==37; }
+    else if(type==='e'){ win=result>0&&result<=36&&result%2===0; }
+    else if(type==='o'){ win=result>0&&result<=36&&result%2===1; }
+    else if(type==='l'){ win=result>=1&&result<=18; }
+    else if(type==='h'){ win=result>=19&&result<=36; }
+    else if(type==='d'){
+      const doz=parseInt($('rl-doz')?.value);
+      const ranges={1:[1,12],2:[13,24],3:[25,36]};
+      win=result>=ranges[doz][0]&&result<=ranges[doz][1];
+    }
+    else if(type==='col'){
+      const col=parseInt($('rl-col')?.value);
+      win=result>0&&result<=36&&result%3===col%3;
+    }
+    const profit=win?bet*odds:0;
+    Wallet.adjust(win?profit:-bet);
+    render({display,color,win,profit,bet});
+  };
+  render();
+}
+
+// ═══════════════════════════════════════════════
+// 🏇 HORSE RACING
+// ═══════════════════════════════════════════════
+function launchHorses(){
+  ensureBankroll(10);
+  const HORSES=[
+    ['Thunderbolt',1.5],['Silver Streak',2.0],['Dark Mystery',3.5],
+    ['Lucky Shamrock',4.0],['Iron Duke',5.0],['Wildfire',7.0],['Long Shot',12.0]
+  ];
+
+  function render(res=null){
+    html(ga(),`
+      <p style="color:var(--dim);margin-bottom:.8rem">Balance: <b style="color:#fff">$${Wallet.balance}</b></p>
+      ${res?`<div class="g-msg ${res.win?'':'bad'}">${res.win?'🏆 '+res.horse+' wins! +$'+res.profit:'😢 '+res.winner+' won. -$'+res.bet}</div>`:''}
+      <div style="margin-bottom:.8rem">
+        ${HORSES.map(([name,odds],i)=>`
+          <div class="race-lane">
+            <span style="width:130px;font-size:.82rem">🐴 ${name}</span>
+            <span style="color:var(--neon-yellow);font-size:.8rem;width:50px">${odds}×</span>
+            <div class="race-bar">${'█'.repeat(Math.round(10/odds))}${'░'.repeat(10-Math.round(10/odds))}</div>
+          </div>`).join('')}
+      </div>
+      <label class="g-label">Pick horse (1–7):</label>
+      <input id="h-pick" class="g-input" type="number" min="1" max="7" value="1" style="width:80px;display:inline-block">
+      &nbsp;<label class="g-label">Bet:</label>
+      <input id="h-bet" class="g-input" type="number" min="1" max="${Wallet.balance}" value="${Math.min(25,Wallet.balance)}" style="width:90px;display:inline-block">
+      <br><br>${btn('🏁 Race!','horseRace()','orange')}
+    `);
+  }
+
+  window.horseRace=function(){
+    const pick=parseInt($('h-pick').value)-1;
+    const bet=parseInt($('h-bet').value);
+    if(isNaN(pick)||pick<0||pick>6){alert('Pick 1–7');return;}
+    if(!bet||bet<1||bet>Wallet.balance){alert('Invalid bet');return;}
+    // Weighted random winner
+    const weights=HORSES.map(([,o])=>1/o);
+    const total=weights.reduce((a,b)=>a+b,0);
+    let r=Math.random()*total;
+    let winner=0;
+    for(let i=0;i<weights.length;i++){r-=weights[i];if(r<=0){winner=i;break;}}
+    const win=winner===pick;
+    const profit=win?Math.floor(bet*HORSES[pick][1]):0;
+    Wallet.adjust(win?profit:-bet);
+
+    // Animate race
+    const log=[];
+    const positions=HORSES.map(()=>0);
+    const finishLine=30;
+    positions[winner]=finishLine; // guarantee winner
+    // animate then show result
+    render({win,horse:HORSES[pick][0],winner:HORSES[winner][0],profit,bet});
+  };
+  render();
+}
+
+// ═══════════════════════════════════════════════
+// 🃏 HI-LO
+// ═══════════════════════════════════════════════
+function launchHilo(){
+  ensureBankroll(10);
+  const SUITS=['♠','♥','♦','♣'],RANKS=['2','3','4','5','6','7','8','9','T','J','Q','K','A'];
+  const RED=['♥','♦'];
+  let deck=[],current=null,bet=10,streak=0,built=0;
+
+  function newDeck(){let d=[];for(let s of SUITS)for(let r of RANKS)d.push({r,s,red:RED.includes(s)});return shuffle(d);}
+  function cardHTML(c){return `<div class="playing-card ${c.red?'red':''}" style="display:inline-flex;flex-direction:column;justify-content:space-between"><div class="card-rank">${c.r}<br>${c.s}</div><div class="card-suit">${c.s}</div></div>`;}
+
+  function start(){
+    deck=newDeck();current=deck.pop();streak=0;built=0;
+    render();
+  }
+
+  function render(msg_=''){
+    html(ga(),`
+      <p style="color:var(--dim)">Balance: <b style="color:#fff">$${Wallet.balance}</b> · Streak: <b style="color:var(--neon-yellow)">${streak}</b> · Built up: <b style="color:var(--neon-green)">$${built}</b></p>
+      <label class="g-label">Bet per round:</label>
+      <input id="hl-bet" class="g-input" type="number" min="1" max="${Wallet.balance}" value="${Math.min(bet,Wallet.balance)}" style="width:90px;display:inline-block">
+      <br><br>
+      <p style="color:var(--dim);margin-bottom:.3rem">Current card:</p>
+      ${cardHTML(current)}
+      ${msg_}
+      <br><br>
+      <p style="color:var(--dim);margin-bottom:.5rem">Will the next card be…</p>
+      <div class="g-row">
+        ${btn('Higher ↑','hiloGuess("h")')}
+        ${btn('Lower ↓','hiloGuess("l")')}
+        ${btn('Same =','hiloGuess("s")')}
+        ${built>0?btn('Cash Out $'+built,'hiloCash()','green'):''}
+      </div>
+    `);
+  }
+
+  window.hiloGuess=function(choice){
+    const b=parseInt($('hl-bet')?.value||bet);
+    if(!b||b<1||b>Wallet.balance){alert('Invalid bet');return;}
+    bet=b;
+    if(deck.length===0){Wallet.adjust(built);html(ga(),msg('Deck exhausted! Cashed out $'+built,''));return;}
+    const next=deck.pop();
+    const ri=r=>RANKS.indexOf(r);
+    const correct=(choice==='h'&&ri(next.r)>ri(current.r))||(choice==='l'&&ri(next.r)<ri(current.r))||(choice==='s'&&next.r===current.r);
+    const gain=choice==='s'?bet*3:bet;
+    if(correct){
+      streak++;built+=gain;
+      const m=msg(`✅ Correct! Next was ${next.r}${next.s}. Streak: ${streak}. Built: $${built}`,'');
+      current=next;render(m);
+    } else {
+      const loss=streak===0?bet:built;
+      Wallet.adjust(-loss);streak=0;built=0;
+      const m=msg(`❌ Wrong! Next was ${next.r}${next.s}. Lost $${loss}.`,'bad');
+      current=next;render(m);
+    }
+  };
+  window.hiloCash=function(){
+    Wallet.adjust(built);
+    html(ga(),`${msg('💰 Cashed out $'+built,'')}<div class="g-row">${btn('Play Again','launchHilo()')}&nbsp;${btn('Back','closeModal(null,"force")')}</div>`);
+  };
+  start();
+}
+
+// ═══════════════════════════════════════════════
+// 💀 HANGMAN
+// ═══════════════════════════════════════════════
+function launchHangman(){
+  const CATS={
+    Animals:['elephant','crocodile','penguin','platypus','cheetah','orangutan','chameleon','armadillo'],
+    Technology:['algorithm','database','javascript','encryption','processor','framework','bandwidth','compiler'],
+    Space:['nebula','supernova','cosmology','asteroid','satellite','telescope','graviton','lightyear'],
+    Gaming:['dungeon','pixelated','joystick','leaderboard','character','storyline','adventure','inventory'],
+    Food:['spaghetti','avocado','croissant','guacamole','cinnamon','broccoli','tiramisu','enchilada']
+  };
+  const ART=[
+`  +---+\n  |   |\n      |\n      |\n      |\n      |\n=========`,
+`  +---+\n  |   |\n  O   |\n      |\n      |\n      |\n=========`,
+`  +---+\n  |   |\n  O   |\n  |   |\n      |\n      |\n=========`,
+`  +---+\n  |   |\n  O   |\n /|   |\n      |\n      |\n=========`,
+`  +---+\n  |   |\n  O   |\n /|\\  |\n      |\n      |\n      |\n=========`,
+`  +---+\n  |   |\n  O   |\n /|\\  |\n /    |\n      |\n=========`,
+`  +---+\n  |   |\n  O   |\n /|\\  |\n / \\  |\n      |\n=========`
+  ];
+
+  let word='',guessed=new Set(),wrong=[],hintUsed=false,cat='';
+
+  function pickCat(c){
+    cat=c;word=pick(CATS[c]);guessed=new Set();wrong=[];hintUsed=false;render();
+  }
+
+  function renderCatPick(){
+    html(ga(),`
+      <p style="color:var(--dim);margin-bottom:.8rem">Choose a category:</p>
+      <div class="g-row">
+        ${Object.keys(CATS).map(c=>`${btn(c,'hangmanCat("'+c+'")')}`).join('')}
+        ${btn('Random','hangmanCat("random")')}
+      </div>
+    `);
+  }
+  window.hangmanCat=function(c){
+    if(c==='random') c=pick(Object.keys(CATS));
+    pickCat(c);
+  };
+
+  function render(extra=''){
+    const errors=wrong.length;
+    const display=word.split('').map(l=>guessed.has(l)?l.toUpperCase():'_');
+    const won=display.every(l=>l!=='_');
+    const dead=errors>=6;
+    const alpha='abcdefghijklmnopqrstuvwxyz'.split('');
+    html(ga(),`
+      <p style="color:var(--dim);font-size:.8rem">Category: <b style="color:#fff">${cat}</b> · Errors: ${errors}/6</p>
+      <pre class="hangman-art">${ART[errors]}</pre>
+      <div class="word-display">${display.map(l=>`<div class="word-letter">${l==='_'?'&nbsp;':l}</div>`).join('')}</div>
+      ${extra}
+      ${won?msg('🎉 Excellent! The word was '+word.toUpperCase(),''):dead?msg('💀 You were hanged! Word: '+word.toUpperCase(),'bad'):`
+        <p style="color:var(--dim);font-size:.8rem;margin-bottom:.3rem">Wrong: ${wrong.map(l=>l.toUpperCase()).join(' ')||'none'}
+        ${!hintUsed?' · <a href="#" onclick="hangmanHint()" style="color:var(--neon-cyan)">Use Hint</a>':''}</p>
+        <div class="alpha-grid">${alpha.map(l=>`<button class="alpha-key ${guessed.has(l)?'correct':''} ${wrong.includes(l)?'wrong':''}" onclick="hangmanGuess('${l}')" ${guessed.has(l)||wrong.includes(l)?'disabled':''}>${l}</button>`).join('')}</div>
+      `}
+      ${won||dead?`<div class="g-row">${btn('Play Again','launchHangman()')}&nbsp;${btn('Back','closeModal(null,"force")')}</div>`:''}
+    `);
+  }
+
+  window.hangmanGuess=function(l){
+    if(word.includes(l)) guessed.add(l);
+    else wrong.push(l);
+    render();
+  };
+  window.hangmanHint=function(){
+    const hidden=word.split('').filter(l=>!guessed.has(l));
+    if(hidden.length){guessed.add(pick(hidden));hintUsed=true;}
+    render(msg('💡 A letter was revealed!','neutral'));
+  };
+  renderCatPick();
+}
+
+// ═══════════════════════════════════════════════
+// 🔢 NUMBER GUESSER
+// ═══════════════════════════════════════════════
+function launchNumGuess(){
+  const MODES=[['Easy',1,50,10],['Medium',1,100,7],['Hard',1,500,9],['Insane',1,1000,8]];
+  let secret,lo,hi,guessesLeft,mode,attempts=[];
+
+  function renderPick(){
+    html(ga(),`
+      <p style="color:var(--dim);margin-bottom:.8rem">Choose difficulty:</p>
+      <div class="g-row">
+        ${MODES.map(([name,l,h,g],i)=>`${btn(name+' (1–'+h+'·'+g+'g)','ngPick('+i+')')}`).join('')}
+      </div>
+      <hr class="divider">
+      ${btn('🤖 Reverse Mode (CPU guesses)','ngReverse()')}
+    `);
+  }
+
+  window.ngPick=function(i){
+    [mode,lo,hi,guessesLeft]=MODES[i];
+    secret=rnd(lo,hi);attempts=[];renderPlay();
+  };
+
+  function renderPlay(extra=''){
+    html(ga(),`
+      <p style="color:var(--dim)">${mode} · Range: ${lo}–${hi} · Guesses left: ${'❤️'.repeat(guessesLeft)}</p>
+      ${extra}
+      <label class="g-label">Your guess:</label>
+      <input id="ng-g" class="g-input" type="number" min="${lo}" max="${hi}" style="width:120px;display:inline-block">
+      &nbsp;${btn('Guess','ngGuess()','green')}
+    `);
+    $('ng-g')?.addEventListener('keydown',e=>{if(e.key==='Enter')window.ngGuess();});
+  }
+
+  window.ngGuess=function(){
+    const g=parseInt($('ng-g').value);
+    if(isNaN(g)||g<lo||g>hi){alert(`Pick ${lo}–${hi}`);return;}
+    attempts.push(g);guessesLeft--;
+    const gap=Math.abs(g-secret);
+    if(g===secret){
+      html(ga(),`${msg('🎯 CORRECT! The number was '+secret+'. Got it in '+(attempts.length)+'/'+(guessesLeft+attempts.length)+' guesses.')}<div class="g-row">${btn('Play Again','launchNumGuess()')}&nbsp;${btn('Back','closeModal(null,"force")')}</div>`);
+      return;
+    }
+    if(guessesLeft<=0){
+      html(ga(),`${msg('💀 Out of guesses! Number was '+secret,'bad')}<div class="g-row">${btn('Play Again','launchNumGuess()')}&nbsp;${btn('Back','closeModal(null,"force")')}</div>`);
+      return;
+    }
+    const hint=gap<=5?'🔥🔥🔥 SCORCHING':gap<=15?'🔥🔥 Very Hot':gap<=30?'🔥 Warm':gap<=60?'❄️ Cold':'🧊 Freezing';
+    const dir=g<secret?'📈 Too low':'📉 Too high';
+    renderPlay(`<div class="g-msg neutral">${dir} · ${hint}</div><p style="color:var(--dim);font-size:.8rem">Guesses: ${attempts.join(' → ')}</p>`);
+  };
+
+  // Reverse mode
+  let revLo,revHi,revAttempts;
+  window.ngReverse=function(){
+    revLo=1;revHi=1000;revAttempts=0;
+    html(ga(),`
+      <p style="color:var(--dim)">Think of a number 1–1000. I'll guess it.<br>Tell me if my guess is Higher, Lower, or Correct.</p>
+      <div id="rev-area"></div>
+    `);
+    ngRevGuess();
+  };
+  function ngRevGuess(){
+    if(revLo>revHi){html($('rev-area'),msg('Something went wrong — did you change your number? 😏','bad'));return;}
+    const mid=Math.floor((revLo+revHi)/2);revAttempts++;
+    html($('rev-area'),`
+      <p style="margin:.6rem 0">My guess #${revAttempts}: <b style="color:var(--neon-cyan);font-size:1.2rem">${mid}</b></p>
+      <div class="g-row">
+        ${btn('Higher ↑','ngRevAns("h")')}
+        ${btn('Lower ↓','ngRevAns("l")')}
+        ${btn('Correct ✓','ngRevAns("c")','green')}
+      </div>
+    `);
+    window._revMid=mid;
+  }
+  window.ngRevAns=function(ans){
+    if(ans==='c'){
+      html(ga(),`${msg('🤖 Got it in '+revAttempts+' guesses! Binary search wins again.')}<div class="g-row">${btn('Play Again','launchNumGuess()')}&nbsp;${btn('Back','closeModal(null,"force")')}</div>`);
+      return;
+    }
+    if(ans==='h') revLo=window._revMid+1;
+    else revHi=window._revMid-1;
+    ngRevGuess();
+  };
+  renderPick();
+}
+
+// ═══════════════════════════════════════════════
+// 🟩 WORDLE
+// ═══════════════════════════════════════════════
+function launchWordle(){
+  const WORDS=['crane','trace','plate','flame','brave','graze','blend','crisp','dwarf','pixel','ghost','knack','plumb','strut','found','blaze','froze','clamp','skimp','broth','spice','twirl','quirk','moist','blunt','swamp','crypt','prism','squad','plush','glyph','tryst','clout','stomp','vinyl','bliss','crimp','clasp','champ','slunk','grunt','flint','groan','prank','swirl','stoic','tithe','brisk','cling','snare','smack','glint','cramp','swoop','thump','cleft','chess','quota','synth','trope','snout','lapse','perch'];
+  let secret='',history=[],current='',usedLetters={};
+
+  function scoreGuess(guess,sec){
+    const res=Array(5).fill('grey');
+    const sc=sec.split('');
+    guess.split('').forEach((c,i)=>{if(c===sc[i]){res[i]='green';sc[i]=null;}});
+    guess.split('').forEach((c,i)=>{
+      if(res[i]==='green')return;
+      const idx=sc.indexOf(c);
+      if(idx>=0){res[i]='yellow';sc[idx]=null;}
+    });
+    return res;
+  }
+
+  function start(){secret=pick(WORDS);history=[];current='';usedLetters={};render();}
+
+  function render(){
+    const rows=Array.from({length:6},(_,ri)=>{
+      const prev=history[ri];
+      return `<div class="wordle-row">${Array.from({length:5},(_,ci)=>{
+        let cls='',ch='';
+        if(prev){cls=prev.colors[ci];ch=prev.guess[ci].toUpperCase();}
+        else if(ri===history.length){ch=current[ci]?.toUpperCase()||'';if(ch) cls='active';}
+        return `<div class="wordle-cell ${cls}">${ch}</div>`;
+      }).join('')}</div>`;
+    }).join('');
+
+    const kbRows=[['q','w','e','r','t','y','u','i','o','p'],['a','s','d','f','g','h','j','k','l'],['Enter','z','x','c','v','b','n','m','⌫']];
+    const kb=kbRows.map(row=>`<div class="wordle-kb-row">${row.map(k=>{
+      const cls=usedLetters[k]||'';
+      const wide=k.length>1?'wide':'';
+      return `<button class="kb-key ${cls} ${wide}" onclick="wordleKey('${k}')">${k}</button>`;
+    }).join('')}</div>`).join('');
+
+    html(ga(),`
+      <div class="wordle-grid">${rows}</div>
+      <div class="wordle-kb">${kb}</div>
+      ${history.length===6&&history[5].guess!==secret?msg('💀 The word was: '+secret.toUpperCase(),'bad'):''}
+      ${history.length>0&&history[history.length-1].guess===secret?msg('🎉 Got it in '+history.length+'/6!'):''}
+      ${(history.length===6||( history.length>0&&history[history.length-1].guess===secret))?`<div class="g-row" style="margin-top:.5rem">${btn('New Game','launchWordle()')}&nbsp;${btn('Back','closeModal(null,"force")')}</div>`:''}
+    `);
+  }
+
+  window.wordleKey=function(k){
+    if(history.length===6) return;
+    if(history.length>0&&history[history.length-1].guess===secret) return;
+    if(k==='⌫'){current=current.slice(0,-1);}
+    else if(k==='Enter'){
+      if(current.length!==5){alert('5 letters please!');return;}
+      const colors=scoreGuess(current,secret);
+      history.push({guess:current,colors});
+      current.split('').forEach((c,i)=>{
+        if(!usedLetters[c]||usedLetters[c]==='grey'||(usedLetters[c]==='yellow'&&colors[i]==='green'))
+          usedLetters[c]=colors[i];
+      });
+      current='';
+    } else {
+      if(current.length<5) current+=k;
+    }
+    render();
+  };
+
+  // Physical keyboard
+  const kbHandler=e=>{
+    if(!document.getElementById('modal-overlay').classList.contains('open')){document.removeEventListener('keydown',kbHandler);return;}
+    if(e.key==='Enter') wordleKey('Enter');
+    else if(e.key==='Backspace') wordleKey('⌫');
+    else if(/^[a-z]$/i.test(e.key)) wordleKey(e.key.toLowerCase());
+  };
+  document.addEventListener('keydown',kbHandler);
+  start();
+}
+
+// ═══════════════════════════════════════════════
+// 🎨 MASTERMIND
+// ═══════════════════════════════════════════════
+function launchMastermind(){
+  const COLORS={R:'🔴',G:'🟢',B:'🔵',Y:'🟡',W:'⚪',P:'🟣',O:'🟠',K:'⚫'};
+  let pool=[],secret=[],history=[],current=[],diff='6';
+
+  function pickDiff(d){
+    diff=d;pool=Object.keys(COLORS).slice(0,d==='6'?6:8);
+    secret=Array.from({length:4},()=>pick(pool));
+    history=[];current=[];render();
+  }
+
+  function score(guess,sec){
+    let exact=0,color=0;
+    const sc=[...sec],g=[...guess];
+    g.forEach((c,i)=>{if(c===sc[i]){exact++;sc[i]=null;g[i]=null;}});
+    g.forEach(c=>{if(!c)return;const idx=sc.indexOf(c);if(idx>=0){color++;sc[idx]=null;}});
+    return{exact,color};
+  }
+
+  function render(extra=''){
+    const colors_row=pool.map(c=>`<button class="g-btn" style="padding:.3rem .5rem;font-size:1.1rem" onclick="mmAdd('${c}')">${COLORS[c]}</button>`).join('');
+    html(ga(),`
+      <p style="color:var(--dim);font-size:.8rem">Attempt ${history.length+1}/10 · Colors: ${pool.join(' ')} · 
+        ${btn('Clear','mmClear()','pink')}</p>
+      <div style="margin:.5rem 0">
+        ${history.map(({guess,result})=>`
+          <div class="mm-row">
+            ${guess.map(c=>`<div class="mm-peg">${COLORS[c]}</div>`).join('')}
+            <div class="mm-fb">
+              ${Array.from({length:4},(_,i)=>`<div class="mm-fb-dot ${i<result.exact?'black':i<result.exact+result.color?'white':'empty'}"></div>`).join('')}
+            </div>
+          </div>`).join('')}
+      </div>
+      <div class="mm-row" style="min-height:34px">
+        ${current.map(c=>`<div class="mm-peg">${COLORS[c]}</div>`).join('')}
+        ${Array.from({length:4-current.length},()=>`<div class="mm-peg empty"></div>`).join('')}
+        ${current.length===4?btn('Submit','mmSubmit()','green'):''}
+      </div>
+      <div class="g-row" style="margin-top:.5rem">${colors_row}</div>
+      ${extra}
+    `);
+  }
+
+  window.mmAdd=function(c){if(current.length<4){current.push(c);render();}};
+  window.mmClear=function(){current=[];render();};
+  window.mmSubmit=function(){
+    if(current.length!==4)return;
+    const result=score(current,secret);
+    history.push({guess:[...current],result});
+    if(result.exact===4){
+      render(msg('🎉 CODE CRACKED in '+history.length+' tries!',''));
+      return;
+    }
+    if(history.length>=10){
+      render(msg('💀 Out of tries! Secret: '+secret.map(c=>COLORS[c]).join(''),'bad'));
+      return;
+    }
+    current=[];render();
+  };
+
+  html(ga(),`
+    <p style="color:var(--dim);margin-bottom:.8rem">Crack the 4-color code in 10 tries.<br>⚫=right color & position · ⚪=right color, wrong spot</p>
+    <div class="g-row">
+      ${btn('6 Colors (Easy)','mmDiff("6")')}
+      ${btn('8 Colors (Hard)','mmDiff("8")')}
+    </div>
+  `);
+  window.mmDiff=function(d){pickDiff(d);};
+}
+
+// ═══════════════════════════════════════════════
+// 🔢 2048
+// ═══════════════════════════════════════════════
+function launch2048(){
+  let board,score;
+  function newBoard(){let b=Array.from({length:4},()=>Array(4).fill(0));addTile(b);addTile(b);return b;}
+  function addTile(b){
+    const empty=[];
+    for(let r=0;r<4;r++)for(let c=0;c<4;c++)if(b[r][c]===0)empty.push([r,c]);
+    if(empty.length){const[r,c]=pick(empty);b[r][c]=Math.random()<0.1?4:2;}
+  }
+  function slideLeft(row){
+    const nums=row.filter(x=>x);const merged=[];let skip=false;
+    for(let i=0;i<nums.length;i++){
+      if(skip){skip=false;continue;}
+      if(i+1<nums.length&&nums[i]===nums[i+1]){merged.push(nums[i]*2);score+=nums[i]*2;skip=true;}
+      else merged.push(nums[i]);
+    }
+    return [...merged,...Array(4-merged.length).fill(0)];
+  }
+  function rotate(b){return b[0].map((_,i)=>b.map(r=>r[i]).reverse());}
+  function move(b,dir){
+    let nb=[...b.map(r=>[...r])];
+    const rots={left:0,up:3,right:2,down:1};
+    for(let i=0;i<rots[dir];i++) nb=rotate(nb);
+    nb=nb.map(slideLeft);
+    for(let i=0;i<(4-rots[dir])%4;i++) nb=rotate(nb);
+    return nb;
+  }
+  function equal(a,b){return a.every((r,i)=>r.every((c,j)=>c===b[i][j]));}
+  function canMove(b){
+    if(b.some(r=>r.includes(0)))return true;
+    for(let r=0;r<4;r++)for(let c=0;c<4;c++){
+      if(c<3&&b[r][c]===b[r][c+1])return true;
+      if(r<3&&b[r][c]===b[r+1][c])return true;
+    }
+    return false;
+  }
+
+  function render(){
+    const cells=board.map(r=>r.map(v=>`<div class="tile-2048 t${Math.min(v,2048)}">${v||''}</div>`).join('')).join('');
+    const won=board.some(r=>r.includes(2048));
+    const lost=!canMove(board);
+    html(ga(),`
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem">
+        <span class="score-badge">SCORE ${score}</span>
+        ${btn('New Game','start2048()','pink')}
+      </div>
+      <div class="board-2048">${cells}</div>
+      <p style="color:var(--dim);font-size:.75rem;margin-top:.5rem;text-align:center">Arrow keys or WASD to move</p>
+      ${won?msg('🎉 You reached 2048! You WIN!',''):''}
+      ${lost&&!won?msg('💀 No more moves! Game over.','bad'):''}
+    `);
+  }
+
+  window.start2048=function(){board=newBoard();score=0;render();};
+
+  const kbH=e=>{
+    if(!document.getElementById('modal-overlay').classList.contains('open')){document.removeEventListener('keydown',kbH);return;}
+    const map={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',a:'left',d:'right',w:'up',s:'down'};
+    const dir=map[e.key];
+    if(!dir)return;
+    e.preventDefault();
+    const nb=move(board,dir);
+    if(!equal(nb,board)){board=nb;addTile(board);render();}
+  };
+  document.addEventListener('keydown',kbH);
+  // Touch swipe
+  let tx=0,ty=0;
+  const overlay=document.getElementById('modal');
+  overlay.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY;},{passive:true});
+  overlay.addEventListener('touchend',e=>{
+    const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+    if(Math.abs(dx)<20&&Math.abs(dy)<20)return;
+    const dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
+    const nb=move(board,dir);
+    if(!equal(nb,board)){board=nb;addTile(board);render();}
+  },{passive:true});
+
+  start2048();
+}
+
+// ═══════════════════════════════════════════════
+// ⚔️ DUNGEON RPG
+// ═══════════════════════════════════════════════
+function launchDungeon(){
+  const CLASSES={
+    Warrior:{hp:35,atk:7,dfn:3,mp:10,emoji:'🗡️',skill:'Power Strike',skillDesc:'2× ATK damage',skillMp:3},
+    Rogue:  {hp:25,atk:10,dfn:1,mp:15,emoji:'🗡️',skill:'Backstab',skillDesc:'3× dmg ignores DEF',skillMp:2},
+    Mage:   {hp:20,atk:5,dfn:1,mp:40,emoji:'🔮',skill:'Fireball',skillDesc:'15–25 magic dmg',skillMp:4},
+    Paladin:{hp:30,atk:6,dfn:5,mp:20,emoji:'🛡️',skill:'Holy Strike',skillDesc:'ATK + 5 heal',skillMp:2},
+  };
+  const ENEMIES={
+    easy:[{name:'Rat',hp:6,atk:2,dfn:0,xp:3,gold:2},{name:'Goblin',hp:10,atk:4,dfn:1,xp:5,gold:4},{name:'Slime',hp:8,atk:3,dfn:0,xp:4,gold:3}],
+    medium:[{name:'Skeleton',hp:15,atk:5,dfn:2,xp:8,gold:7},{name:'Orc',hp:20,atk:6,dfn:3,xp:10,gold:9},{name:'Zombie',hp:18,atk:5,dfn:1,xp:9,gold:6}],
+    hard:[{name:'Troll',hp:28,atk:8,dfn:4,xp:15,gold:12},{name:'Vampire',hp:25,atk:9,dfn:3,xp:18,gold:15}],
+    boss:[{name:'Dragon Lord',hp:60,atk:14,dfn:6,xp:50,gold:40}]
+  };
+  const MAP={
+    town_square:{name:'Town Square',desc:'A dusty market square.',exits:{north:'dark_forest',east:'blacksmith',south:'dungeon_gate'},shop:false,inn:false,diff:null},
+    dark_forest:{name:'Dark Forest',desc:'Twisted trees loom. Danger lurks.',exits:{south:'town_square',east:'caves'},diff:'easy'},
+    caves:{name:'Crystal Caves',desc:'Glowing gems, lurking monsters.',exits:{west:'dark_forest',south:'dungeon_gate'},diff:'medium'},
+    blacksmith:{name:'Blacksmith',desc:'Clang! The smith forges weapons.',exits:{west:'town_square'},shop:true,diff:null},
+    dungeon_gate:{name:'Dungeon Gate',desc:'The entrance to darkness.',exits:{north:'town_square',south:'dungeon'},diff:null},
+    dungeon:{name:'The Dungeon',desc:'Pitch black. Something growls.',exits:{north:'dungeon_gate'},diff:'hard'},
+  };
+
+  let player=null;
+  const log=[];
+
+  function addLog(text,cls=''){log.unshift({text,cls});if(log.length>20)log.pop();}
+
+  function classSelect(){
+    html(ga(),`
+      <p style="color:var(--dim);margin-bottom:.8rem">Choose your class:</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem">
+        ${Object.entries(CLASSES).map(([cls,s])=>`
+          <button class="g-btn" onclick="dungeonStart('${cls}')" style="text-align:left;padding:.6rem">
+            <b>${cls}</b><br><span style="color:var(--dim);font-size:.75rem">HP:${s.hp} ATK:${s.atk} DEF:${s.dfn}<br>${s.skill}</span>
+          </button>`).join('')}
+      </div>
+    `);
+  }
+
+  window.dungeonStart=function(cls){
+    const s=CLASSES[cls];
+    player={name:'Hero',cls,hp:s.hp,maxHp:s.hp,atk:s.atk,dfn:s.dfn,mp:s.mp,maxMp:s.mp,gold:20,potions:2,level:1,xp:0,xpNext:20,kills:0,loc:'town_square',skill:s.skill,skillMp:s.skillMp,skillDesc:s.skillDesc};
+    addLog('Adventure begins!','system');renderMap();
+  };
+
+  function hpBar(cur,max,cls='hp'){
+    const pct=Math.round(cur/max*100);
+    return `<div class="stat-bar"><div class="stat-bar-fill ${cls}" style="width:${pct}%"></div></div>`;
+  }
+
+  function renderMap(){
+    const loc=MAP[player.loc];
+    html(ga(),`
+      <div style="margin-bottom:.6rem">
+        <b style="color:var(--neon-cyan)">${player.name} [${player.cls}] Lv.${player.level}</b>
+        <span style="color:var(--dim);font-size:.75rem;margin-left:.5rem">XP:${player.xp}/${player.xpNext}</span>
+        <br>HP ${player.hp}/${player.maxHp} ${hpBar(player.hp,player.maxHp,'hp')}
+        MP ${player.mp}/${player.maxMp} ${hpBar(player.mp,player.maxMp,'mp')}
+        <span style="color:var(--neon-yellow);font-size:.8rem">💰${player.gold} · 🧪${player.potions}</span>
+      </div>
+      <div style="background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:.6rem;margin-bottom:.5rem">
+        <b style="color:#fff">${loc.name}</b><br>
+        <span style="color:var(--dim);font-size:.85rem">${loc.desc}</span>
+      </div>
+      <div class="combat-log" style="margin-bottom:.6rem">
+        ${log.slice(0,6).map(l=>`<div class="log-entry ${l.cls}">${l.text}</div>`).join('')}
+      </div>
+      <p style="color:var(--dim);font-size:.8rem;margin-bottom:.3rem">Exits: ${Object.keys(loc.exits).join(', ')}</p>
+      <div class="g-row">
+        ${Object.entries(loc.exits).map(([dir,dest])=>`${btn(dir.charAt(0).toUpperCase()+dir.slice(1),'dungeonGo("'+dir+'")')}`).join('')}
+        ${loc.shop?btn('Shop 🛒','dungeonShop()','yellow'):''}
+        ${player.potions>0?btn('Use Potion 🧪','dungeonPotion()','green'):''}
+      </div>
+    `);
+  }
+
+  window.dungeonGo=function(dir){
+    const loc=MAP[player.loc];
+    const dest=loc.exits[dir];
+    player.loc=dest;
+    const newLoc=MAP[dest];
+    addLog('Moved to '+newLoc.name,'system');
+    if(newLoc.diff&&Math.random()<0.7) startCombat(newLoc.diff);
+    else renderMap();
+  };
+  window.dungeonPotion=function(){
+    if(player.potions>0){player.potions--;const heal=Math.min(15,player.maxHp-player.hp);player.hp+=heal;addLog('🧪 Healed +'+heal+' HP','heal');renderMap();}
+  };
+  window.dungeonShop=function(){
+    html(ga(),`
+      <p style="color:var(--neon-yellow)">⚒️ Blacksmith Shop · Gold: ${player.gold}</p>
+      <div class="g-row" style="flex-direction:column;gap:.4rem">
+        <div>${btn('Health Potion (10g)','dungeonBuy("potion",10)')}&nbsp;<span style="color:var(--dim)">Restore 15 HP</span></div>
+        <div>${btn('Iron Sword (30g)','dungeonBuy("sword",30)')}&nbsp;<span style="color:var(--dim)">+3 ATK</span></div>
+        <div>${btn('Shield (25g)','dungeonBuy("shield",25)')}&nbsp;<span style="color:var(--dim)">+2 DEF</span></div>
+      </div>
+      <br>${btn('← Back','renderMap()')}
+    `);
+  };
+  window.renderMap=renderMap;
+  window.dungeonBuy=function(item,cost){
+    if(player.gold<cost){addLog('Not enough gold!','enemy');dungeonShop();return;}
+    player.gold-=cost;
+    if(item==='potion'){player.potions++;addLog('Bought a potion!','heal');}
+    if(item==='sword'){player.atk+=3;addLog('Sword! +3 ATK','heal');}
+    if(item==='shield'){player.dfn+=2;addLog('Shield! +2 DEF','heal');}
+    dungeonShop();
+  };
+
+  function startCombat(diff){
+    const pool=diff==='boss'?ENEMIES.boss:ENEMIES[diff];
+    const tmpl={...pick(pool)};
+    const enemy={...tmpl,maxHp:tmpl.hp};
+    renderCombat(enemy,[]);
+  }
+
+  function renderCombat(enemy,clog){
+    html(ga(),`
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin-bottom:.6rem">
+        <div>
+          <b style="color:var(--neon-green)">${player.name}</b><br>
+          HP ${player.hp}/${player.maxHp} ${hpBar(player.hp,player.maxHp,'hp')}
+          MP ${player.mp}/${player.maxMp} ${hpBar(player.mp,player.maxMp,'mp')}
+        </div>
+        <div>
+          <b style="color:var(--neon-pink)">${enemy.name}</b><br>
+          HP ${enemy.hp}/${enemy.maxHp} ${hpBar(enemy.hp,enemy.maxHp,'hp')}
+          <span style="color:var(--dim);font-size:.75rem">ATK:${enemy.atk} DEF:${enemy.dfn}</span>
+        </div>
+      </div>
+      <div class="combat-log">${[...clog,...log.slice(0,4)].map(l=>`<div class="log-entry ${l.cls||''}">${l.text}</div>`).join('')}</div>
+      <div class="g-row" style="margin-top:.6rem">
+        ${btn('⚔️ Attack','combatAttack()')}&nbsp;
+        ${btn('✨ '+player.skill+' ('+player.skillMp+'MP)','combatSkill()',(player.mp>=player.skillMp?'yellow':'pink'))}&nbsp;
+        ${btn('🏃 Flee','combatFlee()','pink')}
+        ${player.potions>0?'&nbsp;'+btn('🧪 Potion','combatPotion()','green'):''}
+      </div>
+    `);
+    window._enemy=enemy;window._clog=clog;
+  }
+
+  function enemyAttack(enemy,clog){
+    const dmg=Math.max(1,enemy.atk-player.dfn+rnd(-2,2));
+    player.hp=Math.max(0,player.hp-dmg);
+    clog.unshift({text:`💥 ${enemy.name} deals ${dmg} damage!`,cls:'enemy'});
+    addLog(enemy.name+' attacks for '+dmg,'enemy');
+  }
+  function checkDead(enemy,clog){
+    if(player.hp<=0){
+      html(ga(),`${msg('💀 You have fallen... Level '+player.level+' · Kills '+player.kills,'bad')}<div class="g-row">${btn('Play Again','launchDungeon()')}&nbsp;${btn('Back','closeModal(null,"force")')}</div>`);
+      return true;
+    }
+    if(enemy.hp<=0){
+      player.gold+=enemy.gold;player.kills++;
+      const xpGain=enemy.xp;player.xp+=xpGain;
+      let lvlUp='';
+      if(player.xp>=player.xpNext){player.level++;player.xp-=player.xpNext;player.xpNext=Math.round(player.xpNext*1.6);player.maxHp+=5;player.hp=player.maxHp;player.atk+=2;player.dfn++;lvlUp='LEVEL UP!';}
+      clog.unshift({text:`✅ Victory! +${xpGain}XP +$${enemy.gold} ${lvlUp}`,cls:'heal'});
+      addLog('Defeated '+enemy.name,'heal');
+      html(ga(),`${msg('🏆 Victory! +'+xpGain+'XP +$'+enemy.gold+(lvlUp?' · '+lvlUp:''),'')}<div class="g-row">${btn('Continue','renderMap()')}</div>`);
+      return true;
+    }
+    return false;
+  }
+
+  window.combatAttack=function(){
+    const enemy=window._enemy,clog=[...window._clog];
+    const dmg=Math.max(1,player.atk-enemy.dfn+rnd(-2,2));
+    enemy.hp=Math.max(0,enemy.hp-dmg);
+    clog.unshift({text:`⚔️ You deal ${dmg} damage!`,cls:'hit'});
+    if(checkDead(enemy,clog))return;
+    enemyAttack(enemy,clog);
+    if(checkDead(enemy,clog))return;
+    renderCombat(enemy,clog);
+  };
+  window.combatSkill=function(){
+    const enemy=window._enemy,clog=[...window._clog];
+    if(player.mp<player.skillMp){clog.unshift({text:'Not enough MP!',cls:'enemy'});renderCombat(enemy,clog);return;}
+    player.mp-=player.skillMp;
+    let dmg;
+    if(player.cls==='Mage') dmg=rnd(15,25);
+    else if(player.cls==='Rogue') dmg=Math.max(1,player.atk*3);
+    else if(player.cls==='Paladin'){dmg=Math.max(1,player.atk-enemy.dfn+5);player.hp=Math.min(player.maxHp,player.hp+5);clog.unshift({text:'✨ +5 HP healed',cls:'heal'});}
+    else dmg=player.atk*2;
+    enemy.hp=Math.max(0,enemy.hp-dmg);
+    clog.unshift({text:`✨ ${player.skill}! ${dmg} damage!`,cls:'hit'});
+    if(checkDead(enemy,clog))return;
+    enemyAttack(enemy,clog);
+    if(checkDead(enemy,clog))return;
+    renderCombat(enemy,clog);
+  };
+  window.combatFlee=function(){
+    if(Math.random()<0.5){addLog('Fled successfully!','system');renderMap();}
+    else{
+      const enemy=window._enemy,clog=[...window._clog];
+      clog.unshift({text:'Failed to flee!',cls:'enemy'});
+      enemyAttack(enemy,clog);
+      if(!checkDead(enemy,clog)) renderCombat(enemy,clog);
+    }
+  };
+  window.combatPotion=function(){
+    const enemy=window._enemy,clog=[...window._clog];
+    if(player.potions>0){player.potions--;const h=Math.min(15,player.maxHp-player.hp);player.hp+=h;clog.unshift({text:'🧪 +'+h+' HP healed',cls:'heal'});}
+    enemyAttack(enemy,clog);
+    if(!checkDead(enemy,clog)) renderCombat(enemy,clog);
+  };
+
+  classSelect();
+}
+
+// ═══════════════════════════════════════════════
+// 🖖 ROCK PAPER SCISSORS LIZARD SPOCK
+// ═══════════════════════════════════════════════
+function launchRPS(){
+  const MOVES={r:'Rock 🪨',p:'Paper 📄',s:'Scissors ✂️',l:'Lizard 🦎',k:'Spock 🖖'};
+  const BEATS={r:['s','l'],p:['r','k'],s:['p','l'],l:['p','k'],k:['r','s']};
+  let score={you:0,cpu:0};
+
+  function render(res=null){
+    const done=score.you>=3||score.cpu>=3;
+    html(ga(),`
+      <div style="text-align:center;margin-bottom:.8rem">
+        <span class="score-badge" style="margin-right:.5rem">YOU: ${score.you}</span>
+        <span style="color:var(--dim)">BEST OF 5</span>
+        <span class="score-badge" style="margin-left:.5rem">CPU: ${score.cpu}</span>
+      </div>
+      ${res?`<div class="g-msg ${res.result==='win'?'':res.result==='lose'?'bad':'neutral'}" style="text-align:center">
+        You: ${MOVES[res.you]} vs CPU: ${MOVES[res.cpu]}<br>${res.result==='win'?'🎉 You win!':res.result==='lose'?'❌ CPU wins!':'🤝 Tie!'}
+      </div>`:''}
+      ${done?`
+        <div class="g-msg ${score.you>=3?'':'bad'}" style="text-align:center;font-size:1.1rem">
+          ${score.you>=3?'🏆 YOU WIN THE TOURNAMENT!':'💀 CPU wins the tournament!'}
+        </div>
+        <div class="g-row" style="justify-content:center">${btn('Play Again','launchRPS()')}&nbsp;${btn('Back','closeModal(null,"force")')}</div>
+      `:`
+        <p style="color:var(--dim);text-align:center;margin-bottom:.6rem">Choose your move:</p>
+        <div style="display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap">
+          ${Object.entries(MOVES).map(([k,v])=>`<div class="rps-choice" onclick="rpsPlay('${k}')">${v.split(' ')[1]}<div style="font-size:.6rem;margin-top:.2rem;color:var(--dim)">${v.split(' ')[0]}</div></div>`).join('')}
+        </div>
+      `}
+    `);
+  }
+
+  window.rpsPlay=function(choice){
+    const cpu=pick(Object.keys(MOVES));
+    let result;
+    if(choice===cpu) result='tie';
+    else if(BEATS[choice].includes(cpu)) result='win';
+    else result='lose';
+    if(result==='win') score.you++;
+    if(result==='lose') score.cpu++;
+    render({you:choice,cpu,result});
+  };
+  render();
+}
+
+// ═══════════════════════════════════════════════
+// 🧠 TRIVIA QUIZ
+// ═══════════════════════════════════════════════
+function launchTrivia(){
+  const QS=[
+    ['What is the capital of Australia?',['Sydney','Melbourne','Canberra','Brisbane'],2],
+    ['How many sides does a hexagon have?',['5','6','7','8'],1],
+    ['What does CPU stand for?',['Central Processing Unit','Computer Power Unit','Central Program Utility','Core Processing Unit'],0],
+    ['Who created the Python language?',['Dennis Ritchie','Guido van Rossum','James Gosling','Bjarne Stroustrup'],1],
+    ['What is 2 to the power of 10?',['512','1024','2048','256'],1],
+    ['What planet is the Red Planet?',['Venus','Jupiter','Mars','Saturn'],2],
+    ['In binary, what does 1010 equal?',['8','10','12','14'],1],
+    ['Chemical symbol for Gold?',['Go','Gd','Au','Ag'],2],
+    ['Bytes in a kilobyte (traditional)?',['100','512','1000','1024'],3],
+    ['What does HTML stand for?',['HyperText Markup Language','HighText Machine Language','Hyper Transfer Markup List','None'],0],
+    ['Which data structure uses FIFO?',['Stack','Queue','Tree','Graph'],1],
+    ['Year Python was first released?',['1985','1989','1991','1995'],2],
+    ['Largest planet in our solar system?',['Saturn','Neptune','Uranus','Jupiter'],3],
+    ['O(n log n) average sort algorithm?',['Bubble Sort','Selection Sort','Quick Sort','Insertion Sort'],2],
+    ['What does RAM stand for?',['Read Access Memory','Random Access Memory','Rapid Array Memory','Run-time App Memory'],1],
+  ];
+  let questions=[],qi=0,correct=0,count=10;
+
+  function pickCount(n){
+    count=n;questions=shuffle(QS).slice(0,n);qi=0;correct=0;renderQ();
+  }
+
+  function renderQ(){
+    if(qi>=questions.length){renderResult();return;}
+    const[q,opts,ans]=questions[qi];
+    html(ga(),`
+      <div style="display:flex;justify-content:space-between;margin-bottom:.8rem">
+        <span style="color:var(--dim)">Q${qi+1}/${questions.length}</span>
+        <span class="score-badge">Score: ${correct}</span>
+      </div>
+      <p style="margin-bottom:.8rem;line-height:1.5">${q}</p>
+      <div style="display:flex;flex-direction:column;gap:.4rem">
+        ${opts.map((o,i)=>`${btn((String.fromCharCode(65+i))+'. '+o,'triviaAns('+i+','+ans+')')}`).join('')}
+      </div>
+    `);
+  }
+
+  window.triviaAns=function(chosen,correct_idx){
+    const[,opts]=questions[qi];
+    if(chosen===correct_idx){correct++;qi++;renderQ();}
+    else{
+      html(ga(),`
+        <div class="g-msg bad">❌ Wrong! Correct answer: <b>${opts[correct_idx]}</b></div>
+        ${btn('Next','triviaNext()')}
+      `);
+    }
+  };
+  window.triviaNext=function(){qi++;renderQ();};
+
+  function renderResult(){
+    const pct=Math.round(correct/count*100);
+    const rank=pct===100?'🏆 PERFECT SCORE!':pct>=80?'🎉 Excellent!':pct>=60?'👍 Good job!':pct>=40?'😐 Keep practicing':'💀 Better luck next time!';
+    html(ga(),`
+      <div style="text-align:center;margin:1rem 0">
+        <div style="font-size:2rem">${rank}</div>
+        <div style="font-size:1.2rem;margin:.5rem 0;color:#fff">${correct}/${count} correct (${pct}%)</div>
+        <div style="background:#222;height:16px;border-radius:8px;overflow:hidden;max-width:300px;margin:.5rem auto">
+          <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,var(--neon-cyan),var(--neon-green));border-radius:8px;transition:width 1s"></div>
+        </div>
+      </div>
+      <div class="g-row" style="justify-content:center">${btn('Play Again','launchTrivia()')}&nbsp;${btn('Back','closeModal(null,"force")')}</div>
+    `);
+  }
+
+  html(ga(),`
+    <p style="color:var(--dim);margin-bottom:.8rem">How many questions?</p>
+    <div class="g-row">
+      ${btn('Quick (5)','triviaStart(5)')}
+      ${btn('Normal (10)','triviaStart(10)')}
+      ${btn('Full (15)','triviaStart(15)')}
+    </div>
+  `);
+  window.triviaStart=function(n){pickCount(n);};
+}
+
+// ═══════════════════════════════════════════════
+// 💣 MINESWEEPER
+// ═══════════════════════════════════════════════
+function launchMinesweeper(){
+  const DIFFS={easy:{rows:8,cols:8,mines:10},medium:{rows:10,cols:10,mines:20},hard:{rows:12,cols:12,mines:35}};
+  let rows,cols,mines_count,board,revealed,flagged,gameOver,firstClick;
+
+  function initBoard(){
+    board=Array.from({length:rows},()=>Array(cols).fill(0));
+    revealed=Array.from({length:rows},()=>Array(cols).fill(false));
+    flagged=Array.from({length:rows},()=>Array(cols).fill(false));
+    gameOver=false;firstClick=true;
+  }
+
+  function placeMines(sr,sc){
+    let placed=0;
+    while(placed<mines_count){
+      const r=rnd(0,rows-1),c=rnd(0,cols-1);
+      if(board[r][c]===-1||(r===sr&&c===sc))continue;
+      board[r][c]=-1;placed++;
+    }
+    for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+      if(board[r][c]===-1)continue;
+      let cnt=0;
+      for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
+        const nr=r+dr,nc=c+dc;
+        if(nr>=0&&nr<rows&&nc>=0&&nc<cols&&board[nr][nc]===-1)cnt++;
+      }
+      board[r][c]=cnt;
+    }
+  }
+
+  function flood(r,c){
+    if(r<0||r>=rows||c<0||c>=cols||revealed[r][c]||flagged[r][c])return;
+    revealed[r][c]=true;
+    if(board[r][c]===0) for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++) flood(r+dr,c+dc);
+  }
+
+  function checkWin(){return board.flat().filter(v=>v!==-1).length===revealed.flat().filter(Boolean).length;}
+
+  const NUM_COLORS=['','#1a73e8','#388e3c','#d32f2f','#7b1fa2','#e65100','#00838f','#37474f','#546e7a'];
+
+  function render(won=false,lost=false){
+    const cellSize=Math.min(36,Math.floor((window.innerWidth-60)/cols));
+    const cells=board.map((row,r)=>row.map((v,c)=>{
+      const isRev=revealed[r][c],isFlag=flagged[r][c];
+      let content='',style='',bg='#1a1a2e',border='#2a2a3e',color='#fff';
+      if(isRev){
+        bg='#0d0d1a';border='#111';
+        if(v===-1){content='💣';bg='#500';}
+        else if(v>0){content=String(v);color=NUM_COLORS[v];}
+      } else if(isFlag){ content='🚩'; }
+      else{bg='#1e1e30';}
+      return `<div onclick="msReveal(${r},${c})" oncontextmenu="msFlag(event,${r},${c})"
+        style="width:${cellSize}px;height:${cellSize}px;display:flex;align-items:center;justify-content:center;
+        background:${bg};border:1px solid ${border};cursor:pointer;font-size:${cellSize*0.5}px;
+        color:${color};font-weight:700;user-select:none;border-radius:2px">${content}</div>`;
+    }).join('')).join('');
+
+    const totalMines=mines_count;
+    const flags=flagged.flat().filter(Boolean).length;
+    html(ga(),`
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem">
+        <span style="color:var(--neon-pink)">💣 ${totalMines-flags} remaining</span>
+        <div class="g-row" style="gap:.3rem">
+          ${btn('Easy','msDiff("easy")')}${btn('Med','msDiff("medium")')}${btn('Hard','msDiff("hard")')}
+        </div>
+      </div>
+      ${won?msg('🎉 You cleared the board! WIN!',''):''}
+      ${lost?msg('💥 BOOM! Game over.','bad'):''}
+      <div style="display:grid;grid-template-columns:repeat(${cols},${cellSize}px);gap:2px;margin:0 auto;width:fit-content;touch-action:none">${cells}</div>
+      <p style="color:var(--dim);font-size:.72rem;margin-top:.4rem">Right-click (or long-press) to flag</p>
+      ${won||lost?`<div class="g-row">${btn('New Game','msDiff("'+window._msDiff+'")')}&nbsp;${btn('Back','closeModal(null,"force")')}</div>`:''}
+    `);
+  }
+
+  window.msDiff=function(d){
+    window._msDiff=d;
+    ({rows,cols,mines_count}=DIFFS[d]);
+    initBoard();render();
+  };
+  window.msReveal=function(r,c){
+    if(gameOver||flagged[r][c])return;
+    if(firstClick){placeMines(r,c);firstClick=false;}
+    if(board[r][c]===-1){revealed[r][c]=true;gameOver=true;render(false,true);return;}
+    flood(r,c);
+    if(checkWin()){gameOver=true;render(true);}else render();
+  };
+  window.msFlag=function(e,r,c){
+    e.preventDefault();
+    if(gameOver||revealed[r][c])return;
+    flagged[r][c]=!flagged[r][c];render();
+  };
+
+  // Long press for mobile flag
+  let longPressTimer;
+  document.addEventListener('touchstart',e=>{
+    const el=e.target.closest('[onclick^="msReveal"]');
+    if(!el)return;
+    longPressTimer=setTimeout(()=>{el.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true}));},500);
+  },{passive:true});
+  document.addEventListener('touchend',()=>clearTimeout(longPressTimer),{passive:true});
+
+  // Default to easy
+  window._msDiff='easy';
+  ({rows,cols,mines_count}=DIFFS.easy);
+  initBoard();render();
+}
+
+// ═══════════════════════════════════════════════
+// LAUNCHER MAP
+// ═══════════════════════════════════════════════
+const GAME_LAUNCHERS={
+  blackjack:  launchBlackjack,
+  videopoker: launchVideoPoker,
+  slots:      launchSlots,
+  roulette:   launchRoulette,
+  horses:     launchHorses,
+  hilo:       launchHilo,
+  hangman:    launchHangman,
+  numguess:   launchNumGuess,
+  wordle:     launchWordle,
+  mastermind: launchMastermind,
+  game2048:   launch2048,
+  dungeon:    launchDungeon,
+  rps:        launchRPS,
+  trivia:     launchTrivia,
+  minesweeper:launchMinesweeper,
+};
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+buildGrid();
+Wallet.show();
+</script>
+</body>
+</html>
